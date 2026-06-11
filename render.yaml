@@ -40,3 +40,9 @@ services:
       - key: REDDIT_PASSWORD
         sync: false
         placeholder: "Enter Reddit Password"
+      - key: SMTP_EMAIL
+        sync: false
+        placeholder: "Enter SMTP Gmail Sender Email (Default: shubhambhati226@gmail.com)"
+      - key: SMTP_PASSWORD
+        sync: false
+        placeholder: "Enter SMTP Gmail App Password (to send real OTP emails)"
