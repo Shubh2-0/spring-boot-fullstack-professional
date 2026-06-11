@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: techbrand-control-center
+    env: docker
+    plan: free
+    region: oregon # Render's free tier region
+    
+    # Configure Persistent Disk
+    disk:
+      name: queue-storage
+      mountPath: /data
+      sizeGB: 1
+      
+    # Expose variables in UI for easy setup
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+        placeholder: "Enter Google Gemini API Key"
+      - key: GH_TOKEN
+        sync: false
+        placeholder: "Enter GitHub Personal Access Token"
+      - key: LINKEDIN_ACCESS_TOKEN
+        sync: false
+        placeholder: "Enter LinkedIn Access Token"
+      - key: INSTAGRAM_USERNAME
+        sync: false
+        placeholder: "Enter Instagram Username (shubham.bhati_)"
+      - key: INSTAGRAM_PASSWORD
+        sync: false
+        placeholder: "Enter Instagram Password"
+      - key: REDDIT_CLIENT_ID
+        sync: false
+        placeholder: "Enter Reddit Client ID"
+      - key: REDDIT_CLIENT_SECRET
+        sync: false
+        placeholder: "Enter Reddit Client Secret"
+      - key: REDDIT_USERNAME
+        sync: false
+        placeholder: "Enter Reddit Username"
+      - key: REDDIT_PASSWORD
+        sync: false
+        placeholder: "Enter Reddit Password"

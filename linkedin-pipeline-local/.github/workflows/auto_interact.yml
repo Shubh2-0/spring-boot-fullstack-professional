@@ -1,0 +1,40 @@
+name: LinkedIn Auto Interaction
+
+on:
+  schedule:
+    # Runs 4 times a day (every 6 hours)
+    - cron: '0 0,6,12,18 * * *'
+  workflow_dispatch: # Manual trigger for testing
+
+permissions:
+  contents: write
+
+jobs:
+  interact:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests google-generativeai ddgs
+
+      - name: Auto Find and Comment on Posts
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python auto_finder.py
+
+      - name: Update post history
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add interacted_posts.txt
+          git diff --staged --quiet || git commit -m "Update interacted posts history"
+          git push

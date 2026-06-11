@@ -60,4 +60,16 @@ build/
 **/src/frontend/node/
 **/src/frontend/node_modules/
 
+# --- Bot credentials and local databases ---
+**/.env
+**/users.db
+**/users.db-journal
+**/ig_session.json
+**/token.json
+**/followed_users.json
+**/comment_log.json
+**/drafts_queue.json
+**/interacted_posts.txt
+**/interacted_submissions.txt
+
 

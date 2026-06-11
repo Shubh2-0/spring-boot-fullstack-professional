@@ -1,0 +1,16 @@
+name: Keep Alive
+
+# GitHub disables cron workflows after 60 days of no repo activity.
+# This workflow runs every 50 days to keep the repo active.
+
+on:
+  schedule:
+    - cron: '0 0 1,15 * *'  # 1st and 15th of every month
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep workflows alive
+        run: echo "Keeping GitHub Actions workflows active - $(date)"
