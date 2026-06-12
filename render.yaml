@@ -4,13 +4,6 @@ services:
     env: docker
     plan: free
     region: oregon # Render's free tier region
-    
-    # Configure Persistent Disk
-    disk:
-      name: queue-storage
-      mountPath: /data
-      sizeGB: 1
-      
     # Expose variables in UI for easy setup
     envVars:
       - key: GEMINI_API_KEY
