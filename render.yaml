@@ -39,3 +39,18 @@ services:
       - key: SMTP_PASSWORD
         sync: false
         placeholder: "Enter SMTP Gmail App Password (to send real OTP emails)"
+      - key: DEVTO_API_KEY
+        sync: false
+        placeholder: "Enter Dev.to API Key (e.g. keTyxX8jsqZf7uTLoXB7tdtM)"
+      - key: HASHNODE_TOKEN
+        sync: false
+        placeholder: "Enter Hashnode Access Token (Optional)"
+      - key: HASHNODE_PUBLICATION_ID
+        sync: false
+        placeholder: "Enter Hashnode Publication ID (Optional)"
+      - key: BLUESKY_USERNAME
+        sync: false
+        placeholder: "Enter Bluesky Username/Handle"
+      - key: BLUESKY_PASSWORD
+        sync: false
+        placeholder: "Enter Bluesky App Password"
