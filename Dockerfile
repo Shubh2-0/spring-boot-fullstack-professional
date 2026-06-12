@@ -25,7 +25,8 @@ RUN pip install --no-cache-dir -U pip && \
     Pillow \
     google-genai \
     google-generativeai \
-    duckduckgo-search
+    duckduckgo-search \
+    atproto
 
 # Copy all projects in the workspace
 COPY . .

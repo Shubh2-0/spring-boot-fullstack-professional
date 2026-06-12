@@ -1,0 +1,42 @@
+name: Bluesky Daily Post
+
+on:
+  schedule:
+    # Runs daily at 3:30 AM UTC = 9:00 AM IST
+    - cron: '30 3 * * *'
+  workflow_dispatch: # Manual trigger for testing
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests atproto
+
+      - name: Post to Bluesky
+        working-directory: ./bluesky-pipeline-local
+        env:
+          BLUESKY_USERNAME: ${{ secrets.BLUESKY_USERNAME }}
+          BLUESKY_PASSWORD: ${{ secrets.BLUESKY_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python bluesky_bot.py
+
+      - name: Update post history
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add bluesky-pipeline-local/interacted_bluesky.txt
+          git diff --staged --quiet || git commit -m "Update Bluesky interaction history"
+          git push

@@ -129,6 +129,46 @@
                         </div>
                     </div>
 
+                    <!-- Bluesky Bot Card -->
+                    <div class="bot-card" id="card-bluesky">
+                        <div class="bot-card-header">
+                            <div class="bot-icon-circle bsky-blue" style="background: rgba(10, 122, 255, 0.1); color: #0a7aff;">
+                                <span class="material-symbols-outlined">flutter_dash</span>
+                            </div>
+                            <div class="bot-info">
+                                <h3>Bluesky Bot</h3>
+                                <p class="bot-status">Checking...</p>
+                            </div>
+                        </div>
+                        <div class="bot-stats">
+                            <span class="badge">Daily Tech Tips</span>
+                        </div>
+                        <div class="bot-actions">
+                            <button class="btn btn-primary" onclick="triggerBot('bluesky')">Run Bot</button>
+                            <button class="btn btn-secondary" onclick="viewLogs('bluesky')">Logs</button>
+                        </div>
+                    </div>
+
+                    <!-- Blog Bot Card -->
+                    <div class="bot-card" id="card-blog">
+                        <div class="bot-card-header">
+                            <div class="bot-icon-circle blog-green" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                                <span class="material-symbols-outlined">menu_book</span>
+                            </div>
+                            <div class="bot-info">
+                                <h3>Blog Poster</h3>
+                                <p class="bot-status">Checking...</p>
+                            </div>
+                        </div>
+                        <div class="bot-stats">
+                            <span class="badge">Dev.to & Hashnode</span>
+                        </div>
+                        <div class="bot-actions">
+                            <button class="btn btn-primary" onclick="triggerBot('blog')">Run Bot</button>
+                            <button class="btn btn-secondary" onclick="viewLogs('blog')">Logs</button>
+                        </div>
+                    </div>
+
                 </div>
             </section>
 

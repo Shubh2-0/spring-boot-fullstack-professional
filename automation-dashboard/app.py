@@ -200,7 +200,9 @@ def get_bot_env(bot_folder: str) -> dict:
         "LINKEDIN_ACCESS_TOKEN", "GEMINI_API_KEY", "INSTAGRAM_USERNAME", 
         "INSTAGRAM_PASSWORD", "INSTAGRAM_SESSIONID", "REDDIT_CLIENT_ID", 
         "REDDIT_CLIENT_SECRET", "REDDIT_USERNAME", "REDDIT_PASSWORD", 
-        "REDDIT_USER_AGENT", "GH_TOKEN"
+        "REDDIT_USER_AGENT", "GH_TOKEN", "BLUESKY_USERNAME", 
+        "BLUESKY_PASSWORD", "DEVTO_API_KEY", "HASHNODE_TOKEN", 
+        "HASHNODE_PUBLICATION_ID"
     ]
     for key in keys_to_merge:
         val = os.environ.get(key)
@@ -401,6 +403,25 @@ def get_status(session_id: Optional[str] = Cookie(None)):
         "configured": bool(gh_env.get("GH_TOKEN")),
         "token_active": bool(gh_env.get("GH_TOKEN")),
         "status": "Ready" if gh_env.get("GH_TOKEN") else "Token needed",
+        "last_run": "Ready"
+    }
+
+    # 5. Bluesky
+    bsky_env = get_bot_env("bluesky-pipeline-local")
+    status["bluesky"] = {
+        "configured": bool(bsky_env.get("BLUESKY_USERNAME")),
+        "token_active": bool(bsky_env.get("BLUESKY_USERNAME")),
+        "status": "Ready" if bsky_env.get("BLUESKY_USERNAME") else "Missing Config",
+        "last_run": "Ready"
+    }
+
+    # 6. Blog Bot
+    blog_env = get_bot_env("blog-pipeline-local")
+    blog_configured = bool(blog_env.get("DEVTO_API_KEY") or blog_env.get("HASHNODE_TOKEN"))
+    status["blog"] = {
+        "configured": blog_configured,
+        "token_active": blog_configured,
+        "status": "Ready" if blog_configured else "Config Needed",
         "last_run": "Ready"
     }
     
@@ -714,7 +735,9 @@ def get_bot_logs(bot_name: str, session_id: Optional[str] = Cookie(None)):
         "instagram": WORKSPACE_DIR / "instagram-auto-commenter-local" / "comment_log.json",
         "linkedin": WORKSPACE_DIR / "linkedin-pipeline-local" / "interacted_posts.txt",
         "reddit": WORKSPACE_DIR / "reddit-pipeline-local" / "interacted_submissions.txt",
-        "github": WORKSPACE_DIR / "github-follow-bot-local" / "followed_users.json"
+        "github": WORKSPACE_DIR / "github-follow-bot-local" / "followed_users.json",
+        "bluesky": WORKSPACE_DIR / "bluesky-pipeline-local" / "interacted_bluesky.txt",
+        "blog": WORKSPACE_DIR / "blog-pipeline-local" / "published_blogs.txt"
     }
     
     file_path = log_file_map.get(bot_name.lower())
@@ -743,7 +766,9 @@ def trigger_bot(bot_name: str, background_tasks: BackgroundTasks, session_id: Op
         "instagram": (WORKSPACE_DIR / "instagram-auto-commenter-local", "python auto_commenter.py"),
         "linkedin": (WORKSPACE_DIR / "linkedin-pipeline-local", "python auto_finder.py"),
         "reddit": (WORKSPACE_DIR / "reddit-pipeline-local", "python reddit_bot.py"),
-        "github": (WORKSPACE_DIR / "github-follow-bot-local", "python follow.py")
+        "github": (WORKSPACE_DIR / "github-follow-bot-local", "python follow.py"),
+        "bluesky": (WORKSPACE_DIR / "bluesky-pipeline-local", "python bluesky_bot.py"),
+        "blog": (WORKSPACE_DIR / "blog-pipeline-local", "python blog_bot.py")
     }
     
     trigger_info = bot_commands.get(bot_name.lower())

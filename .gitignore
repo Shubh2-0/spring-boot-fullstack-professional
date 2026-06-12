@@ -71,5 +71,7 @@ build/
 **/drafts_queue.json
 **/interacted_posts.txt
 **/interacted_submissions.txt
+**/interacted_bluesky.txt
+**/published_blogs.txt
 
 
