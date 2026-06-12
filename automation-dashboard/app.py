@@ -252,14 +252,14 @@ def read_root(request: Request, session_id: Optional[str] = Cookie(None)):
     username = verify_session(session_id)
     if not username:
         return RedirectResponse(url="/login", status_code=303)
-    return templates.TemplateResponse("index.html", {"request": request, "username": username})
+    return templates.TemplateResponse(request=request, name="index.html", context={"username": username})
 
 # GET: Login page
 @app.get("/login", response_class=HTMLResponse)
 def get_login_page(request: Request, session_id: Optional[str] = Cookie(None)):
     if verify_session(session_id):
         return RedirectResponse(url="/", status_code=303)
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="login.html", context={})
 
 # POST: Login user (Step 1: Credentials check -> OTP generation)
 @app.post("/login")
@@ -306,7 +306,7 @@ def login_user(
 def get_verify_page(request: Request, username: str, session_id: Optional[str] = Cookie(None)):
     if verify_session(session_id):
         return RedirectResponse(url="/", status_code=303)
-    return templates.TemplateResponse("verify.html", {"request": request, "username": username})
+    return templates.TemplateResponse(request=request, name="verify.html", context={"username": username})
 
 # POST: Verify OTP code (Step 2: Session establishment)
 @app.post("/verify")
