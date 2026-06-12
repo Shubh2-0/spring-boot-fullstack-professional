@@ -32,6 +32,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
+        working-directory: ./instagram-auto-commenter-local
         run: pip install -r requirements.txt
 
       # Step 1: Try to restore REFRESHED session from cache (updated every run)
@@ -39,7 +40,7 @@ jobs:
         id: session-cache
         uses: actions/cache/restore@v4
         with:
-          path: ig_session.json
+          path: instagram-auto-commenter-local/ig_session.json
           key: ig-session-live
 
       # Step 2: If cache miss, fall back to the original secret (first-time login)
@@ -49,7 +50,7 @@ jobs:
           IG_SESSION_DATA: ${{ secrets.IG_SESSION_DATA }}
         run: |
           if [ -n "$IG_SESSION_DATA" ]; then
-            echo "$IG_SESSION_DATA" | base64 -d > ig_session.json
+            echo "$IG_SESSION_DATA" | base64 -d > instagram-auto-commenter-local/ig_session.json
             echo "Session restored from secret (first time or cache expired)."
           else
             echo "WARNING: No session found. Run: python login_local.py --upload"
@@ -59,10 +60,11 @@ jobs:
       - name: Restore bot state
         uses: actions/cache/restore@v4
         with:
-          path: bot_state.json
+          path: instagram-auto-commenter-local/bot_state.json
           key: bot-state-live
 
       - name: Run auto commenter
+        working-directory: ./instagram-auto-commenter-local
         env:
           INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
           INSTAGRAM_PASSWORD: ${{ secrets.INSTAGRAM_PASSWORD }}
@@ -84,7 +86,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ig_session.json
+          path: instagram-auto-commenter-local/ig_session.json
           key: ig-session-live-${{ github.run_id }}
 
       # Also save with the restore key so next run finds it
@@ -100,7 +102,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ig_session.json
+          path: instagram-auto-commenter-local/ig_session.json
           key: ig-session-live
 
       # Save bot state
@@ -115,5 +117,5 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: bot_state.json
+          path: instagram-auto-commenter-local/bot_state.json
           key: bot-state-live

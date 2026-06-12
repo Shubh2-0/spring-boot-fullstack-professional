@@ -23,11 +23,13 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
+        working-directory: ./reddit-pipeline-local
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Run Reddit Automation Bot
+        working-directory: ./reddit-pipeline-local
         env:
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
@@ -41,6 +43,6 @@ jobs:
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add interacted_submissions.txt
+          git add reddit-pipeline-local/interacted_submissions.txt
           git diff --staged --quiet || git commit -m "Update replied submissions history"
           git push

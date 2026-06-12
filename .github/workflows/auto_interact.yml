@@ -26,6 +26,7 @@ jobs:
         run: pip install requests google-generativeai ddgs
 
       - name: Auto Find and Comment on Posts
+        working-directory: ./linkedin-pipeline-local
         env:
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -35,6 +36,6 @@ jobs:
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add interacted_posts.txt
+          git add linkedin-pipeline-local/interacted_posts.txt
           git diff --staged --quiet || git commit -m "Update interacted posts history"
           git push
