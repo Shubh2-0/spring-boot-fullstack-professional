@@ -199,6 +199,15 @@ def post_to_hashnode(title: str, body: str, tags: list[str]) -> bool:
         log_action(f"ERROR: Failed to post to Hashnode: {e}")
         return False
 
+def clean_markdown_body(body: str) -> str:
+    """Strip any leading YAML front-matter block (between --- and ---) from the body."""
+    body = body.strip()
+    if body.startswith("---"):
+        parts = body.split("---", 2)
+        if len(parts) >= 3:
+            return parts[2].strip()
+    return body
+
 def run_bot(dry_run: bool = False):
     log_action("Starting Blog Auto-Posting Bot...")
     topic = random.choice(TECH_TOPICS)
@@ -206,6 +215,7 @@ def run_bot(dry_run: bool = False):
     
     try:
         title, body, tags = generate_blog_post(topic)
+        body = clean_markdown_body(body)
         log_action(f"Generated Article Title: '{title}' ({len(body)} chars, tags: {tags})")
     except Exception as e:
         log_action(f"ERROR generating content: {e}")
