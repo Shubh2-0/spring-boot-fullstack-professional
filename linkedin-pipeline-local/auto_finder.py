@@ -7,7 +7,7 @@ try:
     from duckduckgo_search import DDGS
 except ImportError:
     from ddgs import DDGS
-from smart_interact import process_and_interact
+from smart_interact import process_and_interact, setup_ai_model
 from post_to_linkedin import get_user_id, like_post
 
 
@@ -118,6 +118,7 @@ def find_and_interact():
         user_id = get_user_id(token)
         print(f"[*] Dynamically fetched User ID: {user_id}")
 
+    model = setup_ai_model()
     results = search_linkedin_posts()
 
     # Shuffle so we don't always engage with the top result from query #1
@@ -155,7 +156,7 @@ def find_and_interact():
         # Comment on first COMMENTS_PER_RUN fresh posts, like-only the rest
         if comments_made < COMMENTS_PER_RUN:
             print(f"    Snippet: {snippet[:200]}{'...' if len(snippet) > 200 else ''}")
-            process_and_interact(token, user_id, post_urn, snippet)
+            process_and_interact(token, user_id, post_urn, snippet, model=model)
             comments_made += 1
         else:
             print("    [ACTION] Liking only (comment limit reached).")

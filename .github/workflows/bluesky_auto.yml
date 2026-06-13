@@ -37,6 +37,7 @@ jobs:
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
+          touch bluesky-pipeline-local/interacted_bluesky.txt
           git add bluesky-pipeline-local/interacted_bluesky.txt
           git diff --staged --quiet || git commit -m "Update Bluesky interaction history"
           git push

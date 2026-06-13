@@ -66,12 +66,8 @@ build/
 **/users.db-journal
 **/ig_session.json
 **/token.json
-**/followed_users.json
 **/comment_log.json
 **/drafts_queue.json
-**/interacted_posts.txt
-**/interacted_submissions.txt
-**/interacted_bluesky.txt
-**/published_blogs.txt
+
 
 

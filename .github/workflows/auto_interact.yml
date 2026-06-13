@@ -36,6 +36,7 @@ jobs:
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
+          touch linkedin-pipeline-local/interacted_posts.txt
           git add linkedin-pipeline-local/interacted_posts.txt
           git diff --staged --quiet || git commit -m "Update interacted posts history"
           git push

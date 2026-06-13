@@ -52,19 +52,13 @@ def setup_ai_model():
         return None
     
     genai.configure(api_key=api_key)
-    # Older models (gemini-pro, gemini-1.5-flash) returned 404 on v1beta with the
-    # deprecated `google.generativeai` SDK. Try newest models in order — first one
-    # that initialises wins.
-    for name in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash-latest", "models/gemini-2.5-flash"):
-        try:
-            m = genai.GenerativeModel(name)
-            # Cheap probe so we surface 404 here, not at first real generate
-            m.generate_content("ping", generation_config={"max_output_tokens": 1})
-            print(f"[*] AI model ready: {name}")
-            return m
-        except Exception as e:
-            print(f"[*] Model '{name}' unavailable: {str(e)[:120]}")
-    print("[ERROR] No working Gemini model found. Comments will be skipped.")
+    try:
+        # Use stable gemini-1.5-flash model to stay within high free-tier limits (1500 RPD)
+        m = genai.GenerativeModel("gemini-1.5-flash")
+        print("[*] AI model initialized: gemini-1.5-flash")
+        return m
+    except Exception as e:
+        print(f"[ERROR] Failed to initialize Gemini model: {e}")
     return None
 
 def generate_smart_comment(model, post_text):
@@ -140,7 +134,7 @@ Your reply (just the reply, no prefix, no quotes):
     print("  [SKIP] Could not generate a positive comment after 2 tries — skipping comment.")
     return None
 
-def process_and_interact(linkedin_token, user_id, target_urn, post_text):
+def process_and_interact(linkedin_token, user_id, target_urn, post_text, model=None):
     """
     Executes the automation:
     1. Likes the post (Always).
@@ -153,7 +147,8 @@ def process_and_interact(linkedin_token, user_id, target_urn, post_text):
     like_post(linkedin_token, user_id, target_urn)
     
     # 2. Setup AI to read the post
-    model = setup_ai_model()
+    if model is None:
+        model = setup_ai_model()
     if not model:
         print("[WARNING] Skipping comment generation. Please set GEMINI_API_KEY.")
         return
