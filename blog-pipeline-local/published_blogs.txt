@@ -47,3 +47,9 @@
   }
 }
 
+[2026-06-13T20:59:01.900777] Starting Blog Auto-Posting Bot...
+[2026-06-13T20:59:01.900851] Selected Topic: 'Best practices for API design: GraphQL vs REST under load'
+[2026-06-13T20:59:30.172220] Generated Article Title: 'GraphQL vs. REST Under Load: Architectural Patterns, Pitfalls, and Production-Grade Mitigation' (17907 chars, tags: ['systemdesign', 'graphql', 'springboot', 'performance'])
+[2026-06-13T20:59:31.106824] SUCCESS: Blog post published on Dev.to! URL: https://dev.to/shubham_bhati/graphql-vs-rest-under-load-architectural-patterns-pitfalls-and-production-grade-mitigation-576a
+[2026-06-13T20:59:31.390198] ERROR: Failed to post to Hashnode: Expecting value: line 1 column 1 (char 0)
+[2026-06-13T20:59:31.391948] SUCCESS: Blog post successfully published to at least one platform!
