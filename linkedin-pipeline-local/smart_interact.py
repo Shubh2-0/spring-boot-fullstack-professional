@@ -53,9 +53,9 @@ def setup_ai_model():
     
     genai.configure(api_key=api_key)
     try:
-        # Use stable gemini-1.5-flash model to stay within high free-tier limits (1500 RPD)
-        m = genai.GenerativeModel("gemini-1.5-flash")
-        print("[*] AI model initialized: gemini-1.5-flash")
+        # Use stable gemini-flash-latest model to stay within high free-tier limits (1500 RPD)
+        m = genai.GenerativeModel("gemini-flash-latest")
+        print("[*] AI model initialized: gemini-flash-latest")
         return m
     except Exception as e:
         print(f"[ERROR] Failed to initialize Gemini model: {e}")

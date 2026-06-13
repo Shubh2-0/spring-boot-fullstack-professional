@@ -108,7 +108,7 @@ Your Reddit Reply (directly formatted in markdown):
 """
     try:
         response = gemini_client.models.generate_content(
-            model='gemini-1.5-flash',
+            model='gemini-flash-latest',
             contents=prompt
         )
         return response.text.strip()
