@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 import requests
-from dotenv import dotenv_values
+from dotenv import load_dotenv, dotenv_values
 
 # Logging configuration
 logging.basicConfig(level=logging.INFO)
@@ -27,6 +27,9 @@ logger = logging.getLogger("dashboard")
 # Setup base paths
 WORKSPACE_DIR = Path(__file__).parent.parent.resolve()
 DASHBOARD_DIR = Path(__file__).parent.resolve()
+
+# Load environment variables for the dashboard itself
+load_dotenv(DASHBOARD_DIR / ".env")
 
 # Use persistent volume storage if available (Render/Railway mount at /data)
 PERSISTENT_DIR = Path("/data")
