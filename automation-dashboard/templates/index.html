@@ -89,25 +89,7 @@
                         </div>
                     </div>
 
-                    <!-- Reddit Card -->
-                    <div class="bot-card" id="card-reddit">
-                        <div class="bot-card-header">
-                            <div class="bot-icon-circle rd-orange">
-                                <span class="material-symbols-outlined">forum</span>
-                            </div>
-                            <div class="bot-info">
-                                <h3>Reddit Q&A Bot</h3>
-                                <p class="bot-status">Checking...</p>
-                            </div>
-                        </div>
-                        <div class="bot-stats">
-                            <span class="badge">Technical Subreddits</span>
-                        </div>
-                        <div class="bot-actions">
-                            <button class="btn btn-primary" onclick="triggerBot('reddit')">Run Reddit Q&A</button>
-                            <button class="btn btn-secondary" onclick="viewLogs('reddit')">Logs</button>
-                        </div>
-                    </div>
+
 
                     <!-- GitHub Follow Bot -->
                     <div class="bot-card" id="card-github">
@@ -129,25 +111,7 @@
                         </div>
                     </div>
 
-                    <!-- Bluesky Bot Card -->
-                    <div class="bot-card" id="card-bluesky">
-                        <div class="bot-card-header">
-                            <div class="bot-icon-circle bsky-blue" style="background: rgba(10, 122, 255, 0.1); color: #0a7aff;">
-                                <span class="material-symbols-outlined">flutter_dash</span>
-                            </div>
-                            <div class="bot-info">
-                                <h3>Bluesky Bot</h3>
-                                <p class="bot-status">Checking...</p>
-                            </div>
-                        </div>
-                        <div class="bot-stats">
-                            <span class="badge">Daily Tech Tips</span>
-                        </div>
-                        <div class="bot-actions">
-                            <button class="btn btn-primary" onclick="triggerBot('bluesky')">Run Bot</button>
-                            <button class="btn btn-secondary" onclick="viewLogs('bluesky')">Logs</button>
-                        </div>
-                    </div>
+
 
                     <!-- Blog Bot Card -->
                     <div class="bot-card" id="card-blog">
@@ -190,7 +154,7 @@
                 <div class="queue-filters">
                     <button class="filter-btn active" onclick="filterQueue('all')">All Platform</button>
                     <button class="filter-btn" onclick="filterQueue('linkedin')">LinkedIn</button>
-                    <button class="filter-btn" onclick="filterQueue('reddit')">Reddit</button>
+
                     <button class="filter-btn" onclick="filterQueue('github')">GitHub Issues</button>
                 </div>
 
@@ -211,13 +175,12 @@
                     <span class="material-symbols-outlined">science</span>
                     <h2>Manual Drafting Sandbox</h2>
                 </div>
-                <p class="panel-desc">Paste a specific URL from LinkedIn, GitHub, or Reddit to draft an AI answer on the fly.</p>
+                <p class="panel-desc">Paste a specific URL from LinkedIn or GitHub to draft an AI answer on the fly.</p>
                 <form id="sandbox-form" class="sandbox-form">
                     <div class="form-row">
                         <select id="sandbox-platform" class="form-input">
                             <option value="linkedin">LinkedIn Post</option>
                             <option value="github">GitHub Issue</option>
-                            <option value="reddit">Reddit Thread</option>
                         </select>
                         <input type="text" id="sandbox-url" placeholder="https://example.com/post/url..." class="form-input flex-grow" required>
                     </div>

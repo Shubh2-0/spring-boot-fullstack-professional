@@ -63,9 +63,7 @@ async function fetchStatus() {
         
         updateBotCard('linkedin', data.linkedin);
         updateBotCard('instagram', data.instagram);
-        updateBotCard('reddit', data.reddit);
         updateBotCard('github', data.github);
-        updateBotCard('bluesky', data.bluesky);
         updateBotCard('blog', data.blog);
     } catch (error) {
         console.error('Failed to fetch bot statuses:', error);

@@ -53,3 +53,8 @@
 [2026-06-13T20:59:31.106824] SUCCESS: Blog post published on Dev.to! URL: https://dev.to/shubham_bhati/graphql-vs-rest-under-load-architectural-patterns-pitfalls-and-production-grade-mitigation-576a
 [2026-06-13T20:59:31.390198] ERROR: Failed to post to Hashnode: Expecting value: line 1 column 1 (char 0)
 [2026-06-13T20:59:31.391948] SUCCESS: Blog post successfully published to at least one platform!
+
+[2026-06-14T02:26:42.050296] Starting Blog Auto-Posting Bot...
+[2026-06-14T02:26:42.052803] Selected Topic: 'Optimizing Spring Boot Connection Pooling with HikariCP'
+[2026-06-14T02:27:03.616325] Generated Article Title: 'Demystifying HikariCP: Tuning Spring Boot Connection Pools for High-Throughput Production Systems' (12954 chars, tags: ['springboot', 'database', 'performance', 'systemdesign'])
+[2026-06-14T02:27:03.618339] [DRY-RUN] Blog post generation successful. Skipping live publishing.

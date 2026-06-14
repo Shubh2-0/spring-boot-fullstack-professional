@@ -21,18 +21,7 @@ services:
       - key: INSTAGRAM_PASSWORD
         sync: false
         placeholder: "Enter Instagram Password"
-      - key: REDDIT_CLIENT_ID
-        sync: false
-        placeholder: "Enter Reddit Client ID"
-      - key: REDDIT_CLIENT_SECRET
-        sync: false
-        placeholder: "Enter Reddit Client Secret"
-      - key: REDDIT_USERNAME
-        sync: false
-        placeholder: "Enter Reddit Username"
-      - key: REDDIT_PASSWORD
-        sync: false
-        placeholder: "Enter Reddit Password"
+
       - key: SMTP_EMAIL
         sync: false
         placeholder: "Enter SMTP Gmail Sender Email (Default: shubhambhati226@gmail.com)"
@@ -48,9 +37,4 @@ services:
       - key: HASHNODE_PUBLICATION_ID
         sync: false
         placeholder: "Enter Hashnode Publication ID (Optional)"
-      - key: BLUESKY_USERNAME
-        sync: false
-        placeholder: "Enter Bluesky Username/Handle"
-      - key: BLUESKY_PASSWORD
-        sync: false
-        placeholder: "Enter Bluesky App Password"
+

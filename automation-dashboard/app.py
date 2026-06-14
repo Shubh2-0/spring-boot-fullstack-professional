@@ -198,10 +198,9 @@ def get_bot_env(bot_folder: str) -> dict:
     # Merge with system environment variables (cloud variables override local .env)
     keys_to_merge = [
         "LINKEDIN_ACCESS_TOKEN", "GEMINI_API_KEY", "INSTAGRAM_USERNAME", 
-        "INSTAGRAM_PASSWORD", "INSTAGRAM_SESSIONID", "REDDIT_CLIENT_ID", 
-        "REDDIT_CLIENT_SECRET", "REDDIT_USERNAME", "REDDIT_PASSWORD", 
-        "REDDIT_USER_AGENT", "GH_TOKEN", "BLUESKY_USERNAME", 
-        "BLUESKY_PASSWORD", "DEVTO_API_KEY", "HASHNODE_TOKEN", 
+        "INSTAGRAM_PASSWORD", "INSTAGRAM_SESSIONID", 
+        "GH_TOKEN", 
+        "DEVTO_API_KEY", "HASHNODE_TOKEN", 
         "HASHNODE_PUBLICATION_ID"
     ]
     for key in keys_to_merge:
@@ -387,31 +386,12 @@ def get_status(session_id: Optional[str] = Cookie(None)):
         "last_run": "Check logs"
     }
 
-    # 3. Reddit
-    reddit_env = get_bot_env("reddit-pipeline-local")
-    reddit_configured = reddit_env.get("REDDIT_CLIENT_ID") != "your_reddit_client_id_here" and bool(reddit_env.get("REDDIT_CLIENT_ID"))
-    status["reddit"] = {
-        "configured": reddit_configured,
-        "token_active": reddit_configured,
-        "status": "Ready" if reddit_configured else "Mock Mode Active",
-        "last_run": "Ready for Dry Run"
-    }
-
     # 4. GitHub Follow Bot
     gh_env = get_bot_env("github-follow-bot-local")
     status["github"] = {
         "configured": bool(gh_env.get("GH_TOKEN")),
         "token_active": bool(gh_env.get("GH_TOKEN")),
         "status": "Ready" if gh_env.get("GH_TOKEN") else "Token needed",
-        "last_run": "Ready"
-    }
-
-    # 5. Bluesky
-    bsky_env = get_bot_env("bluesky-pipeline-local")
-    status["bluesky"] = {
-        "configured": bool(bsky_env.get("BLUESKY_USERNAME")),
-        "token_active": bool(bsky_env.get("BLUESKY_USERNAME")),
-        "status": "Ready" if bsky_env.get("BLUESKY_USERNAME") else "Missing Config",
         "last_run": "Ready"
     }
 
@@ -483,35 +463,7 @@ def approve_draft(draft_id: str, payload: ApproveRequest, session_id: Optional[s
         else:
             error_message = f"GitHub API responded with code {res.status_code}: {res.text}"
 
-    elif platform == "reddit":
-        # Reddit post reply
-        reddit_env = get_bot_env("reddit-pipeline-local")
-        client_id = reddit_env.get("REDDIT_CLIENT_ID")
-        client_secret = reddit_env.get("REDDIT_CLIENT_SECRET")
-        username = reddit_env.get("REDDIT_USERNAME")
-        password = reddit_env.get("REDDIT_PASSWORD")
-        user_agent = reddit_env.get("REDDIT_USER_AGENT", "TechReplyBot/0.1")
-        
-        if not all([client_id, client_secret, username, password]) or client_id == "your_reddit_client_id_here":
-            # Mock mode success
-            success = True
-            error_message = "[MOCK MODE SUCCESS] Reddit credentials are placeholders. Comment printed to logs."
-            logger.info(f"[MOCK REDDIT POST] Comment to submission {metadata.get('submission_id')}: {comment_text}")
-        else:
-            try:
-                import praw
-                reddit = praw.Reddit(
-                    client_id=client_id,
-                    client_secret=client_secret,
-                    username=username,
-                    password=password,
-                    user_agent=user_agent
-                )
-                submission = reddit.submission(id=metadata.get("submission_id"))
-                submission.reply(comment_text)
-                success = True
-            except Exception as e:
-                error_message = f"Reddit client error: {e}"
+
 
     elif platform == "linkedin":
         # LinkedIn post comment
@@ -626,20 +578,7 @@ def generate_queue_drafts(session_id: Optional[str] = Cookie(None)):
             "metadata": {"post_urn": "urn:li:activity:7128938219"}
         })
 
-    # Sample Mock 3: Reddit Post Draft
-    reddit_url = "https://reddit.com/r/springboot/comments/12abcde"
-    if reddit_url not in existing_urls:
-        new_drafts.append({
-            "id": str(uuid.uuid4())[:8],
-            "platform": "reddit",
-            "title": "Help! HikariCP Connection Timeout under high concurrent load",
-            "content": "Our Spring Boot backend application keeps crashing with 'Connection is not available, request timed out after 30000ms'. We have max-size set to 10. PostgreSQL has connection limit 100. We average 200 requests/sec. How should I tune my configurations?",
-            "author": "java_learner_india",
-            "url": reddit_url,
-            "suggested_comment": "A connection pool size of 10 is way too small for 200 requests/sec if your queries take more than a few milliseconds. You should calculate the pool size using the formula: `connections = ((core_count * 2) + effective_spindle_count)`. Try scaling `maximum-pool-size` to 30-50 first, and audit your codebase for long-running transactions that keep connections open longer than necessary.",
-            "created_at": datetime.now().isoformat(),
-            "metadata": {"submission_id": "12abcde"}
-        })
+
 
     queue["drafts"].extend(new_drafts)
     save_queue(queue)
@@ -658,7 +597,7 @@ def sandbox_generate_draft(payload: ManualDraftRequest, session_id: Optional[str
         
     # Pick a suitable Gemini key from any available bot env
     gemini_key = None
-    for folder in ["instagram-auto-commenter-local", "linkedin-pipeline-local", "reddit-pipeline-local"]:
+    for folder in ["instagram-auto-commenter-local", "linkedin-pipeline-local"]:
         k = get_bot_env(folder).get("GEMINI_API_KEY")
         if k:
             gemini_key = k
@@ -694,12 +633,7 @@ def sandbox_generate_draft(payload: ManualDraftRequest, session_id: Optional[str
             path_parts = parts[1].split("/")
             if len(path_parts) >= 4 and path_parts[2] == "issues":
                 metadata = {"repo": f"{path_parts[0]}/{path_parts[1]}", "issue_number": int(path_parts[3])}
-    elif platform == "reddit":
-        # e.g., https://reddit.com/r/springboot/comments/12abcde/title/
-        parts = url.split("/comments/")
-        if len(parts) > 1:
-            sub_parts = parts[1].split("/")
-            metadata = {"submission_id": sub_parts[0]}
+
     elif platform == "linkedin":
         # Extract URN activity id
         import re
@@ -734,9 +668,7 @@ def get_bot_logs(bot_name: str, session_id: Optional[str] = Cookie(None)):
     log_file_map = {
         "instagram": WORKSPACE_DIR / "instagram-auto-commenter-local" / "comment_log.json",
         "linkedin": WORKSPACE_DIR / "linkedin-pipeline-local" / "interacted_posts.txt",
-        "reddit": WORKSPACE_DIR / "reddit-pipeline-local" / "interacted_submissions.txt",
         "github": WORKSPACE_DIR / "github-follow-bot-local" / "followed_users.json",
-        "bluesky": WORKSPACE_DIR / "bluesky-pipeline-local" / "interacted_bluesky.txt",
         "blog": WORKSPACE_DIR / "blog-pipeline-local" / "published_blogs.txt"
     }
     
@@ -765,9 +697,7 @@ def trigger_bot(bot_name: str, background_tasks: BackgroundTasks, session_id: Op
     bot_commands = {
         "instagram": (WORKSPACE_DIR / "instagram-auto-commenter-local", "python auto_commenter.py"),
         "linkedin": (WORKSPACE_DIR / "linkedin-pipeline-local", "python auto_finder.py"),
-        "reddit": (WORKSPACE_DIR / "reddit-pipeline-local", "python reddit_bot.py"),
         "github": (WORKSPACE_DIR / "github-follow-bot-local", "python follow.py"),
-        "bluesky": (WORKSPACE_DIR / "bluesky-pipeline-local", "python bluesky_bot.py"),
         "blog": (WORKSPACE_DIR / "blog-pipeline-local", "python blog_bot.py")
     }
     
