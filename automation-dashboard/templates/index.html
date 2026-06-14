@@ -69,50 +69,6 @@
                         </div>
                     </div>
 
-                    <!-- Instagram Card -->
-                    <div class="bot-card" id="card-instagram">
-                        <div class="bot-card-header">
-                            <div class="bot-icon-circle ig-pink">
-                                <span class="material-symbols-outlined">photo_camera</span>
-                            </div>
-                            <div class="bot-info">
-                                <h3>Instagram Commenter</h3>
-                                <p class="bot-status">Checking...</p>
-                            </div>
-                        </div>
-                        <div class="bot-stats">
-                            <span class="badge">Session ID Auth</span>
-                        </div>
-                        <div class="bot-actions">
-                            <button class="btn btn-primary" onclick="triggerBot('instagram')">Run Commenter</button>
-                            <button class="btn btn-secondary" onclick="viewLogs('instagram')">Logs</button>
-                        </div>
-                    </div>
-
-
-
-                    <!-- GitHub Follow Bot -->
-                    <div class="bot-card" id="card-github">
-                        <div class="bot-card-header">
-                            <div class="bot-icon-circle gh-dark">
-                                <span class="material-symbols-outlined">code</span>
-                            </div>
-                            <div class="bot-info">
-                                <h3>GitHub Follow Bot</h3>
-                                <p class="bot-status">Checking...</p>
-                            </div>
-                        </div>
-                        <div class="bot-stats">
-                            <span class="badge">Follow-back Niche</span>
-                        </div>
-                        <div class="bot-actions">
-                            <button class="btn btn-primary" onclick="triggerBot('github')">Run Follower</button>
-                            <button class="btn btn-secondary" onclick="viewLogs('github')">Logs</button>
-                        </div>
-                    </div>
-
-
-
                     <!-- Blog Bot Card -->
                     <div class="bot-card" id="card-blog">
                         <div class="bot-card-header">
@@ -154,8 +110,6 @@
                 <div class="queue-filters">
                     <button class="filter-btn active" onclick="filterQueue('all')">All Platform</button>
                     <button class="filter-btn" onclick="filterQueue('linkedin')">LinkedIn</button>
-
-                    <button class="filter-btn" onclick="filterQueue('github')">GitHub Issues</button>
                 </div>
 
                 <!-- Queue Container -->
@@ -175,12 +129,11 @@
                     <span class="material-symbols-outlined">science</span>
                     <h2>Manual Drafting Sandbox</h2>
                 </div>
-                <p class="panel-desc">Paste a specific URL from LinkedIn or GitHub to draft an AI answer on the fly.</p>
+                <p class="panel-desc">Paste a specific URL from LinkedIn to draft an AI answer on the fly.</p>
                 <form id="sandbox-form" class="sandbox-form">
                     <div class="form-row">
                         <select id="sandbox-platform" class="form-input">
                             <option value="linkedin">LinkedIn Post</option>
-                            <option value="github">GitHub Issue</option>
                         </select>
                         <input type="text" id="sandbox-url" placeholder="https://example.com/post/url..." class="form-input flex-grow" required>
                     </div>

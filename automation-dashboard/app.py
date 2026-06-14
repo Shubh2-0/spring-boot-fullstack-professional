@@ -379,24 +379,6 @@ def get_status(session_id: Optional[str] = Cookie(None)):
         "last_run": "Check GitHub Actions"
     }
 
-    # 2. Instagram
-    ig_env = get_bot_env("instagram-auto-commenter-local")
-    ig_session = WORKSPACE_DIR / "instagram-auto-commenter-local" / "ig_session.json"
-    status["instagram"] = {
-        "configured": bool(ig_env.get("INSTAGRAM_USERNAME")),
-        "token_active": ig_session.exists(),
-        "status": "Ready" if ig_session.exists() else "Login required",
-        "last_run": "Check logs"
-    }
-
-    # 4. GitHub Follow Bot
-    gh_env = get_bot_env("github-follow-bot-local")
-    status["github"] = {
-        "configured": bool(gh_env.get("GH_TOKEN")),
-        "token_active": bool(gh_env.get("GH_TOKEN")),
-        "status": "Ready" if gh_env.get("GH_TOKEN") else "Token needed",
-        "last_run": "Ready"
-    }
 
     # 6. Blog Bot
     blog_env = get_bot_env("blog-pipeline-local")
@@ -446,29 +428,7 @@ def approve_draft(draft_id: str, payload: ApproveRequest, session_id: Optional[s
     error_message = ""
 
     # Execute posting based on platform
-    if platform == "github":
-        gh_env = get_bot_env("github-follow-bot-local")
-        token = gh_env.get("GH_TOKEN")
-        if not token:
-            raise HTTPException(status_code=400, detail="Local GH_TOKEN is missing in github-follow-bot-local/.env")
-        
-        # GitHub issue comment API
-        repo = metadata.get("repo")
-        issue_number = metadata.get("issue_number")
-        url = f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments"
-        headers = {
-            "Authorization": f"token {token}",
-            "Accept": "application/vnd.github.v3+json"
-        }
-        res = requests.post(url, headers=headers, json={"body": comment_text})
-        if res.status_code == 201:
-            success = True
-        else:
-            error_message = f"GitHub API responded with code {res.status_code}: {res.text}"
-
-
-
-    elif platform == "linkedin":
+    if platform == "linkedin":
         # LinkedIn post comment
         li_env = get_bot_env("linkedin-pipeline-local")
         token = li_env.get("LINKEDIN_ACCESS_TOKEN")
@@ -507,29 +467,6 @@ def approve_draft(draft_id: str, payload: ApproveRequest, session_id: Optional[s
                 error_message = f"LinkedIn API failed (status {comment_res.status_code}): {comment_res.text}"
         except Exception as e:
             error_message = f"LinkedIn connection error: {e}"
-            
-    elif platform == "instagram":
-        # Instagram post comment
-        ig_env = get_bot_env("instagram-auto-commenter-local")
-        username = ig_env.get("INSTAGRAM_USERNAME")
-        password = ig_env.get("INSTAGRAM_PASSWORD")
-        session_file = WORKSPACE_DIR / "instagram-auto-commenter-local" / "ig_session.json"
-        
-        if not username:
-            raise HTTPException(status_code=400, detail="Instagram username missing in .env")
-            
-        try:
-            from instagrapi import Client
-            cl = Client()
-            cl.set_locale("en_IN")
-            if session_file.exists():
-                cl.load_settings(session_file)
-            cl.login(username, password)
-            media_id = metadata.get("media_id")
-            cl.media_comment(media_id, comment_text)
-            success = True
-        except Exception as e:
-            error_message = f"Instagram comment failed: {e}"
 
     if success:
         # Remove from queue on success
@@ -551,22 +488,7 @@ def generate_queue_drafts(session_id: Optional[str] = Cookie(None)):
     # We will generate a few mock/demo drafts for the user to try out immediately
     new_drafts = []
     
-    # Sample Mock 1: GitHub Issue Draft
-    github_url = "https://github.com/spring-projects/spring-boot/issues/9999"
-    if github_url not in existing_urls:
-        new_drafts.append({
-            "id": str(uuid.uuid4())[:8],
-            "platform": "github",
-            "title": "Spring Boot 3.2 WebClient memory leak with ConnectionPool",
-            "content": "We upgraded to Spring Boot 3.2 and noticed a steady heap memory increase. Profiler shows millions of WebClient instances and active Reactor Netty connection pools not releasing memory. We reuse WebClient.Builder but configure headers per-request.",
-            "author": "devops_user_99",
-            "url": github_url,
-            "suggested_comment": "This sounds like you are rebuilding the `WebClient` instance inside request scope instead of leveraging a singleton, or registering dynamic headers incorrectly using `.defaultHeader()`. Try using `.mutate()` or standard filters to avoid building new instances.",
-            "created_at": datetime.now().isoformat(),
-            "metadata": {"repo": "spring-projects/spring-boot", "issue_number": 9999}
-        })
-
-    # Sample Mock 2: LinkedIn Post Draft
+    # Sample Mock: LinkedIn Post Draft
     linkedin_url = "https://linkedin.com/posts/activity-7128938219"
     if linkedin_url not in existing_urls:
         new_drafts.append({
@@ -669,9 +591,7 @@ def get_bot_logs(bot_name: str, session_id: Optional[str] = Cookie(None)):
     if not verify_session(session_id):
         raise HTTPException(status_code=401, detail="Unauthorized")
     log_file_map = {
-        "instagram": WORKSPACE_DIR / "instagram-auto-commenter-local" / "comment_log.json",
         "linkedin": WORKSPACE_DIR / "linkedin-pipeline-local" / "interacted_posts.txt",
-        "github": WORKSPACE_DIR / "github-follow-bot-local" / "followed_users.json",
         "blog": WORKSPACE_DIR / "blog-pipeline-local" / "published_blogs.txt"
     }
     
@@ -698,9 +618,7 @@ def trigger_bot(bot_name: str, background_tasks: BackgroundTasks, session_id: Op
     if not verify_session(session_id):
         raise HTTPException(status_code=401, detail="Unauthorized")
     bot_commands = {
-        "instagram": (WORKSPACE_DIR / "instagram-auto-commenter-local", "python auto_commenter.py"),
         "linkedin": (WORKSPACE_DIR / "linkedin-pipeline-local", "python auto_finder.py"),
-        "github": (WORKSPACE_DIR / "github-follow-bot-local", "python follow.py"),
         "blog": (WORKSPACE_DIR / "blog-pipeline-local", "python blog_bot.py")
     }
     
