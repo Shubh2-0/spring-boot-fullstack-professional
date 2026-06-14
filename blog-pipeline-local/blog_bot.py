@@ -149,7 +149,7 @@ def post_to_hashnode(title: str, body: str, tags: list[str]) -> bool:
         
     url = "https://gql.hashnode.com"
     headers = {
-        "Authorization": HASHNODE_TOKEN,
+        "Authorization": f"Bearer {HASHNODE_TOKEN}" if not HASHNODE_TOKEN.startswith("Bearer ") else HASHNODE_TOKEN,
         "Content-Type": "application/json"
     }
     
