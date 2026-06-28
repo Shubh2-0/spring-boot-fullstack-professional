@@ -1,10 +1,10 @@
 """
-LinkedIn OAuth Token Generator — Run ONCE on laptop
-====================================================
-Opens browser → LinkedIn login → Gets access token → Saves to file
-Token valid for 60 days. After 60 days, run this again.
+OAuth Publisher Authorization Tool — Run ONCE on local machine
+============================================================
+Launches credentials acquisition sequence to generate and save API keys.
+Authorized keys are cached locally in token.json.
 
-Usage: python get_token.py
+Usage: python authenticate_publisher.py
 """
 
 import http.server
@@ -13,11 +13,6 @@ import webbrowser
 import requests
 import json
 import os
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
 
 CLIENT_ID = os.environ.get("LINKEDIN_CLIENT_ID", "")
 CLIENT_SECRET = os.environ.get("LINKEDIN_CLIENT_SECRET", "")
@@ -41,7 +36,7 @@ class CallbackHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"""
                 <html><body style="font-family:Arial;text-align:center;padding:50px;background:#0D1117;color:#fff">
-                <h1 style="color:#7EE787">Token Generated Successfully!</h1>
+                <h1 style="color:#7EE787">Authorization Code Received Successfully!</h1>
                 <p>You can close this window now.</p>
                 <p>Go back to the terminal.</p>
                 </body></html>
@@ -54,15 +49,15 @@ class CallbackHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(f"<html><body><h1>Error: {error}</h1></body></html>".encode())
 
     def log_message(self, format, *args):
-        pass  # suppress logs
+        pass  # suppress server logs
 
 
 def main():
     print("\n" + "=" * 50)
-    print("  LINKEDIN TOKEN GENERATOR")
+    print("  PORTFOLIO PUBLISHER AUTHENTICATION SEQUENCE")
     print("=" * 50)
 
-    # Step 1: Open browser for LinkedIn login
+    # Step 1: Open browser for credentials authorization
     auth_url = (
         f"https://www.linkedin.com/oauth/v2/authorization"
         f"?response_type=code"
@@ -71,14 +66,14 @@ def main():
         f"&scope={urllib.parse.quote(SCOPES)}"
     )
 
-    print("\n  Opening browser for LinkedIn login...")
-    print("  Login and click 'Allow' when prompted.\n")
+    print("\n  Opening default browser for OAuth sequence...")
+    print("  Authenticate and authorize the application when prompted.\n")
     webbrowser.open(auth_url)
 
-    # Step 2: Start local server to catch the callback
+    # Step 2: Start local receiver to catch authorization code callback
     server = http.server.HTTPServer(("localhost", 3000), CallbackHandler)
     server.timeout = 120  # 2 min timeout
-    print("  Waiting for authorization (2 min timeout)...")
+    print("  Awaiting redirect authorization (120s timeout)...")
 
     while auth_code is None:
         server.handle_request()
@@ -86,13 +81,13 @@ def main():
     server.server_close()
 
     if not auth_code:
-        print("\n  [ERROR] No authorization code received.")
+        print("\n  [ERROR] Authorization sequence timed out or failed.")
         return
 
-    print(f"\n  [OK] Authorization code received!")
+    print(f"\n  [OK] Authorization token handshake complete!")
 
-    # Step 3: Exchange code for access token
-    print("  Exchanging for access token...")
+    # Step 3: Exchange code for API credentials
+    print("  Exchanging authorization code for persistent API credentials...")
 
     token_response = requests.post(
         "https://www.linkedin.com/oauth/v2/accessToken",
@@ -107,7 +102,7 @@ def main():
     )
 
     if token_response.status_code != 200:
-        print(f"\n  [ERROR] Token request failed: {token_response.text}")
+        print(f"\n  [ERROR] Handshake failed: {token_response.text}")
         return
 
     token_data = token_response.json()
@@ -115,22 +110,22 @@ def main():
     expires_in = token_data.get("expires_in", 0)
 
     if not access_token:
-        print(f"\n  [ERROR] No access token in response: {token_data}")
+        print(f"\n  [ERROR] No credentials returned: {token_data}")
         return
 
-    # Save token
+    # Cache token locally
     with open(TOKEN_FILE, "w") as f:
         json.dump({"access_token": access_token, "expires_in": expires_in}, f, indent=2)
 
-    print(f"\n  [OK] Access token saved to: {TOKEN_FILE}")
-    print(f"  [OK] Token valid for: {expires_in // 86400} days")
-    print(f"\n  ACCESS TOKEN (copy this for GitHub Secret):\n")
+    print(f"\n  [OK] Credentials cached successfully: {TOKEN_FILE}")
+    print(f"  [OK] Token expires in: {expires_in // 86400} days")
+    print(f"\n  PERSISTENT TOKEN (register this to GitHub Secret):\n")
     print(f"  {access_token}")
     print(f"\n" + "=" * 50)
-    print("  NEXT STEPS:")
-    print("  1. Copy the access token above")
-    print("  2. Go to your GitHub repo → Settings → Secrets")
-    print("  3. Add secret: LINKEDIN_ACCESS_TOKEN = <paste token>")
+    print("  DEPLOYS STEPS:")
+    print("  1. Copy the persistent token above")
+    print("  2. Navigate to your GitHub repo Settings -> Secrets -> Actions")
+    print("  3. Create a secret named: LINKEDIN_ACCESS_TOKEN and paste the value.")
     print("=" * 50 + "\n")
 
 

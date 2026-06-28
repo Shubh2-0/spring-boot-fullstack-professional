@@ -8,7 +8,7 @@ try:
 except ImportError:
     from ddgs import DDGS
 from smart_interact import process_and_interact, setup_ai_model
-from post_to_linkedin import get_user_id, like_post
+from distribute_portfolio import fetch_urn_owner_id as get_user_id, record_node_reaction as like_post
 
 
 # === Run-tunable constants ===

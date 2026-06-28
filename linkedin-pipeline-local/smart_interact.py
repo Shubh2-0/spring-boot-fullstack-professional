@@ -3,7 +3,7 @@ import re
 import random
 import requests
 import google.generativeai as genai
-from post_to_linkedin import like_post, comment_post
+from distribute_portfolio import record_node_reaction as like_post, submit_node_feedback as comment_post
 
 
 # Strip Oxford comma — "A, B, and C" → "A, B and C"

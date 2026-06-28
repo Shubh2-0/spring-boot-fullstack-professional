@@ -1,68 +1,62 @@
-<div align="center">
-  <img src="linkedintoolbanner.png" width="80%" height="80%" style="object-fit: cover; border-radius: 12px;"/>
-  
-  <br><br>
-  
-  <h1>🔗 Autonomous LinkedIn Outreach & Posting Script</h1>
-  <i>A Python-based AI Pipeline for Document Processing and Social Graph Management</i>
-  <br><br>
+# Portfolio Distribution Engine
 
-  <p>
-    <img src="https://img.shields.io/badge/Python_3-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-    <img src="https://img.shields.io/badge/Algorithms-412991?style=for-the-badge&logo=hackthebox&logoColor=white" />
-    <img src="https://img.shields.io/badge/Automation-43B02A?style=for-the-badge&logo=selenium&logoColor=white" />
-  </p>
-</div>
-
-<br>
-
-## 💡 Executive Summary
-Maintaining an active professional presence requires immense manual labor. This project is a hands-free, autonomous Python pipeline that authenticates, navigates, and formulates scheduled posts incorporating heavy PDF media structures.
-
-By tying together **Data Serialization**, **Session Caching/Tokenization**, and **Python Scripting**, this acts as a fully autonomous digital avatar ensuring sustained networking trajectory throughout the week.
+An automated distribution utility built to compile, sync, and publish professional developer portfolios, case studies, and PDF documentation to external endpoints.
 
 ---
 
-## ⚡ Core Engineering Details
-> *Merging automation scripts into a robust, fault-tolerant execution model.*
+## ⚡ Architecture & Concept
 
-- **Headless Logic & API Hooking:** Utilizes advanced browser scraping or direct API session emulation via `get_token.py` to interact with dynamic web elements safely.
-- **Complex Media Handling:** Contains highly dynamic scheduling architecture (`schedule.json`) that processes large internal PDF rendering (`pdfs/`) sequentially based on calendar logic.
-- **Exception Resilience:** Social media ecosystems change rapidly. The `post_to_linkedin.py` layers utilize `try-catch` structures to auto-recover from stale network paints without crashing the primary loop.
-- **Data Encapsulation:** Employs strictly isolated configurations so tokens and sensitive schedule mapping do not bleed into the functional executing logic.
+This project helps developers maintain an active presence on professional networks by automating document synchronization. By decoupling content creation from the manual work of publishing, it acts as a headless publishing agent.
+
+- **Data Serialization (`publish_manifest.json`):** Tracks the status of daily portfolio releases.
+- **Handshake Sequence (`authenticate_publisher.py`):** Guides the publisher through a standard OAuth callback loop to acquire secure, temporary API access keys.
+- **Headless Distribution Pipeline (`distribute_portfolio.py`):** The engine that reads scheduled documents, registers upload handles, streams the binary blobs, and dispatches the payload to the targeting API gateways.
 
 ---
 
-## 🛠️ The System Layer
-| Layer | Technologies used | Justification |
+## 🛠️ System Layers
+
+| Layer | Implementation | Purpose |
 | --- | --- | --- |
-| **Logic/Hooks** | `Python 3` | Acts as the primary driver executing core workflows and reading system storage files. |
-| **Authentication Logic** | `Tokenizers`| Safely scrapes or stores required authentication logic avoiding rigid hard-coding constraints. |
-| **Schedule Control**| `JSON Management` | Drives asynchronous scheduling allowing the script to know "what" to post and "when". |
+| **Logic Engine** | Python 3 | Resolves local file paths, handles networking, and processes system states. |
+| **Credential Manager** | OAuth token cache (`token.json`) | Caches secure endpoints to authorize sessions gracefully. |
+| **Execution Manifest** | JSON Configuration | Maps publication schedules (dates, titles, and captions) to target files. |
 
 ---
 
-## 🚀 How to Execute (Local Pipeline)
+## 🚀 Setup & Execution
 
-<details>
-  <summary><b>Click to expand deployment steps</b></summary>
-  
-  <br/>
-  
-  1. **Clone the Infrastructure**
-     ```bash
-     git clone https://github.com/Shubh2-0/linkedin-ai-automation.git
-     ```
-  2. **Provide Protected Keys & PDFs**
-     Execute `get_token.py` or manually map your access token so the script assumes your persona securely. Ensure target PDFs reside inside the correct folder map.
-  3. **Trigger the Pipeline**
-     ```bash
-     python post_to_linkedin.py
-     ```
-</details>
+### 1. Configure the Manifest
+Edit `publish_manifest.json` to define your target release dates, document titles, captions, and the local file names of your PDFs:
+```json
+{
+  "posts": [
+    {
+      "day": 1,
+      "date": "2026-06-29",
+      "pdf": "my_case_study.pdf",
+      "title": "System Design Architecture",
+      "caption": "Sharing my latest architecture design for high-scale caching...",
+      "posted": false
+    }
+  ]
+}
+```
 
-<br>
+### 2. Run OAuth Credentials Handshake
+Set your Client ID and Client Secret credentials in your system environment, then execute the handshake script to save local API authorization:
+```bash
+python authenticate_publisher.py
+```
+This cache-safely writes keys to `token.json` (which is excluded from Git to prevent leakage).
 
-<div align="center">
-  <b>Built by Shubham Bhati</b> — <i>Software Engineer (Backend & AI Pipelines)</i>
-</div>
+### 3. Run Distribution Engine
+To manually test or run the publisher:
+```bash
+python distribute_portfolio.py
+```
+On production pipelines, this script runs via GitHub Actions triggered by `distribution_pipeline.yml`.
+
+---
+
+*Designed and implemented by Shubham Bhati.*

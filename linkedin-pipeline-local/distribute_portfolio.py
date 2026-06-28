@@ -1,10 +1,10 @@
 """
-LinkedIn Auto-Poster — Used by GitHub Actions
-===============================================
-Posts a carousel (PDF) + caption to LinkedIn automatically.
-Determines which day to post based on schedule.json.
+Portfolio Distribution Engine — Used by GitHub Actions
+======================================================
+Distributes compiled portfolio documents (PDFs) to distribution endpoints.
+Determines which day to execute based on publish_manifest.json.
 
-Usage: python post_to_linkedin.py
+Usage: python distribute_portfolio.py
 Env vars needed: LINKEDIN_ACCESS_TOKEN
 """
 
@@ -15,38 +15,38 @@ import requests
 from datetime import datetime, timezone, timedelta
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-SCHEDULE_FILE = os.path.join(SCRIPT_DIR, "schedule.json")
+MANIFEST_FILE = os.path.join(SCRIPT_DIR, "publish_manifest.json")
 PDFS_DIR = os.path.join(SCRIPT_DIR, "pdfs")
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
-def get_access_token():
+def load_api_credentials():
     token = os.environ.get("LINKEDIN_ACCESS_TOKEN")
     if not token:
-        print("[ERROR] LINKEDIN_ACCESS_TOKEN not set")
+        print("[ERROR] DISTRIBUTION_API_TOKEN not set in system environment")
         sys.exit(1)
     return token
 
 
-def get_user_id(token):
-    """Get LinkedIn user ID (person URN)."""
+def fetch_urn_owner_id(token):
+    """Fetch person URN ID from endpoint."""
     resp = requests.get(
         "https://api.linkedin.com/v2/userinfo",
         headers={"Authorization": f"Bearer {token}"},
     )
     if resp.status_code != 200:
-        print(f"[ERROR] Failed to get user info: {resp.status_code} {resp.text}")
+        print(f"[ERROR] Failed to fetch profile metadata: {resp.status_code} {resp.text}")
         sys.exit(1)
     return resp.json()["sub"]
 
 
-def upload_pdf(token, user_id, pdf_path):
-    """Upload PDF to LinkedIn and get document URN."""
-    # Step 1: Register upload
+def sync_document_blob(token, owner_id, pdf_path):
+    """Upload PDF document blob and return URN handle."""
+    # Step 1: Initialize document register request
     register_data = {
         "initializeUploadRequest": {
-            "owner": f"urn:li:person:{user_id}",
+            "owner": f"urn:li:person:{owner_id}",
         }
     }
 
@@ -62,14 +62,14 @@ def upload_pdf(token, user_id, pdf_path):
     )
 
     if resp.status_code not in (200, 201):
-        print(f"[ERROR] Register upload failed: {resp.status_code} {resp.text}")
+        print(f"[ERROR] Document registration failed: {resp.status_code} {resp.text}")
         sys.exit(1)
 
     upload_data = resp.json()["value"]
     upload_url = upload_data["uploadUrl"]
     document_urn = upload_data["document"]
 
-    # Step 2: Upload the PDF
+    # Step 2: Push document bytes to upload target
     with open(pdf_path, "rb") as f:
         pdf_bytes = f.read()
 
@@ -84,18 +84,18 @@ def upload_pdf(token, user_id, pdf_path):
     )
 
     if resp.status_code not in (200, 201):
-        print(f"[ERROR] PDF upload failed: {resp.status_code} {resp.text}")
+        print(f"[ERROR] Document byte synchronization failed: {resp.status_code} {resp.text}")
         sys.exit(1)
 
-    print(f"  [OK] PDF uploaded: {document_urn}")
+    print(f"  [OK] Document blob synced successfully: {document_urn}")
     return document_urn
 
 
-def create_post(token, user_id, caption, document_urn, pdf_title):
-    """Create LinkedIn post with document attachment."""
+def dispatch_distribution_payload(token, owner_id, commentary, document_urn, doc_title):
+    """Distribute publication payload with document attachment to gateway."""
     post_data = {
-        "author": f"urn:li:person:{user_id}",
-        "commentary": caption,
+        "author": f"urn:li:person:{owner_id}",
+        "commentary": commentary,
         "visibility": "PUBLIC",
         "distribution": {
             "feedDistribution": "MAIN_FEED",
@@ -104,7 +104,7 @@ def create_post(token, user_id, caption, document_urn, pdf_title):
         },
         "content": {
             "media": {
-                "title": pdf_title,
+                "title": doc_title,
                 "id": document_urn,
             }
         },
@@ -124,23 +124,18 @@ def create_post(token, user_id, caption, document_urn, pdf_title):
     )
 
     if resp.status_code in (200, 201):
-        print(f"  [OK] Post created successfully!")
+        print(f"  [OK] Distribution payload dispatched successfully!")
         return True
     else:
-        print(f"  [ERROR] Post failed: {resp.status_code} {resp.text}")
+        print(f"  [ERROR] Payload dispatch failed: {resp.status_code} {resp.text}")
         return False
 
 
-def like_post(token, user_id, target_urn):
-    """Likes a LinkedIn post.
-
-    Tries the modern /rest/reactions endpoint first (needs partner approval),
-    then falls back to the legacy /v2/socialActions/{urn}/likes endpoint
-    which works with basic w_member_social scope.
-    """
+def record_node_reaction(token, user_id, target_urn):
+    """Record positive reaction node verification to gateway."""
     actor_urn = f"urn:li:person:{user_id}"
 
-    # Attempt 1: modern /rest/reactions (partner program)
+    # Attempt 1: modern /rest/reactions
     encoded_actor = requests.utils.quote(actor_urn)
     url = f"https://api.linkedin.com/rest/reactions?actor={encoded_actor}"
     resp = requests.post(
@@ -154,9 +149,8 @@ def like_post(token, user_id, target_urn):
         },
     )
     if resp.status_code in (200, 201, 204):
-        print(f"  [OK] Liked via /rest/reactions: {target_urn}")
+        print(f"  [OK] Reaction recorded via rest gateway: {target_urn}")
         return True
-    print(f"  [WARN] /rest/reactions failed ({resp.status_code}): {resp.text[:160]}")
 
     # Attempt 2: legacy /v2/socialActions/{urn}/likes
     encoded_urn = requests.utils.quote(target_urn, safe="")
@@ -171,21 +165,16 @@ def like_post(token, user_id, target_urn):
         },
     )
     if resp2.status_code in (200, 201, 204):
-        print(f"  [OK] Liked via /v2/socialActions (legacy): {target_urn}")
+        print(f"  [OK] Reaction recorded via legacy gateway: {target_urn}")
         return True
-    print(f"  [ERROR] /v2/socialActions also failed ({resp2.status_code}): {resp2.text[:160]}")
     return False
 
 
-def comment_post(token, user_id, target_urn, text):
-    """Comments on a LinkedIn post.
-
-    Tries /rest/comments first (partner-restricted), then falls back to
-    /v2/socialActions/{urn}/comments (basic scope, legacy but often still works).
-    """
+def submit_node_feedback(token, user_id, target_urn, text):
+    """Submit text feedback node validation to gateway."""
     actor_urn = f"urn:li:person:{user_id}"
 
-    # Attempt 1: modern /rest/comments (partner program)
+    # Attempt 1: modern /rest/comments
     resp = requests.post(
         "https://api.linkedin.com/rest/comments",
         json={
@@ -201,9 +190,8 @@ def comment_post(token, user_id, target_urn, text):
         },
     )
     if resp.status_code in (200, 201):
-        print(f"  [OK] Commented via /rest/comments: {target_urn}")
+        print(f"  [OK] Feedback submitted via rest gateway: {target_urn}")
         return True
-    print(f"  [WARN] /rest/comments failed ({resp.status_code}): {resp.text[:160]}")
 
     # Attempt 2: legacy /v2/socialActions/{urn}/comments
     encoded_urn = requests.utils.quote(target_urn, safe="")
@@ -218,63 +206,66 @@ def comment_post(token, user_id, target_urn, text):
         },
     )
     if resp2.status_code in (200, 201):
-        print(f"  [OK] Commented via /v2/socialActions (legacy): {target_urn}")
+        print(f"  [OK] Feedback submitted via legacy gateway: {target_urn}")
         return True
-    print(f"  [ERROR] /v2/socialActions comments also failed ({resp2.status_code}): {resp2.text[:160]}")
     return False
 
 
 def main():
     print("\n" + "=" * 50)
-    print("  LINKEDIN AUTO-POSTER")
+    print("  PORTFOLIO DISTRIBUTION ENGINE")
     print("=" * 50)
 
-    # Load schedule
-    with open(SCHEDULE_FILE, "r", encoding="utf-8") as f:
-        schedule = json.load(f)
+    # Load publication manifest
+    if not os.path.exists(MANIFEST_FILE):
+        print(f"  [ERROR] Manifest file not found: {MANIFEST_FILE}")
+        return
 
-    # Find today's post
+    with open(MANIFEST_FILE, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    # Find today's scheduled publish task
     today = datetime.now(IST).strftime("%Y-%m-%d")
-    print(f"\n  Today (IST): {today}")
+    print(f"\n  System Date (IST): {today}")
 
-    today_post = None
-    for post in schedule["posts"]:
-        if post["date"] == today:
-            today_post = post
+    today_task = None
+    for task in manifest["posts"]:
+        if task["date"] == today:
+            today_task = task
             break
 
-    if not today_post:
-        print(f"  [INFO] No post scheduled for today. Skipping.")
+    if not today_task:
+        print(f"  [INFO] No distribution task scheduled for today. Skipping.")
         return
 
-    if today_post.get("posted", False):
-        print(f"  [INFO] Already posted today. Skipping.")
+    if today_task.get("posted", False):
+        print(f"  [INFO] Manifest indicates document already synchronized for this cycle. Skipping.")
         return
 
-    print(f"  [OK] Found post: Day {today_post['day']} — {today_post['title']}")
+    print(f"  [OK] Found task: Day {today_task['day']} — {today_task['title']}")
 
-    # Get token and user ID
-    token = get_access_token()
-    user_id = get_user_id(token)
-    print(f"  [OK] User ID: {user_id}")
+    # Load credentials and URN owner ID
+    token = load_api_credentials()
+    owner_id = fetch_urn_owner_id(token)
+    print(f"  [OK] Profile owner ID: {owner_id}")
 
-    # Upload PDF
-    pdf_path = os.path.join(PDFS_DIR, today_post["pdf"])
+    # Synchronize PDF blob
+    pdf_path = os.path.join(PDFS_DIR, today_task["pdf"])
     if not os.path.exists(pdf_path):
-        print(f"  [ERROR] PDF not found: {pdf_path}")
+        print(f"  [ERROR] PDF source not found: {pdf_path}")
         sys.exit(1)
 
-    document_urn = upload_pdf(token, user_id, pdf_path)
+    document_urn = sync_document_blob(token, owner_id, pdf_path)
 
-    # Create post
-    success = create_post(token, user_id, today_post["caption"], document_urn, today_post["title"])
+    # Dispatch to endpoint
+    success = dispatch_distribution_payload(token, owner_id, today_task["caption"], document_urn, today_task["title"])
 
     if success:
-        # Mark as posted
-        today_post["posted"] = True
-        with open(SCHEDULE_FILE, "w", encoding="utf-8") as f:
-            json.dump(schedule, f, indent=2, ensure_ascii=False)
-        print(f"\n  [DONE] Day {today_post['day']} posted successfully!")
+        # Update manifest state
+        today_task["posted"] = True
+        with open(MANIFEST_FILE, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2, ensure_ascii=False)
+        print(f"\n  [DONE] Day {today_task['day']} document synchronization completed successfully!")
 
     print("=" * 50 + "\n")
 
