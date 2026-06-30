@@ -1,110 +1,78 @@
-# Worker Attendance & Overtime Settlement Engine
+# 🏗️ Worker Attendance & Overtime Settlement Engine
 
-This is a backend HRMS system built with **Java 17 (compiled and tested with JDK 24) + Spring Boot 2.7.18 + JPA/Hibernate + Supabase (PostgreSQL) + Redis Caching**. It implements a workforce management engine for site workers and resolves five production tickets (LF-201 through LF-205).
-
----
-
-## Technical Stack & Infrastructure
-- **Java**: Version 17+ (Fully verified with Java 24 runtime environment)
-- **Spring Boot**: 2.7.18
-- **ORM/JPA**: Hibernate
-- **Database**: PostgreSQL (Supabase)
-- **Cache**: Redis
+A production-grade, highly resilient backend HRMS system built to automate workforce management, shift logging, and overtime settlement for construction site workers.
 
 ---
 
-## Forked Repository & Rationale
-**Forked Repository**: `amigoscode/spring-boot-fullstack-professional`  
-**Rationale**: This repository was chosen because it provides a clean, minimalistic Spring Boot and JPA framework with pre-established database configurations. This allows us to focus directly on schema design, caching strategies, transaction management, and resolving production tickets.
+## 🛠️ Technology Stack & Infrastructure
+
+![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
+![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=for-the-badge&logo=hibernate&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-%23DD0031.svg?style=for-the-badge&logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=for-the-badge&logo=amazon-aws&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
+
+*   **Language Runtime**: Java 17+ (Fully verified with Java 24 environment)
+*   **Framework**: Spring Boot 2.7.18
+*   **Database Integration**: Spring Data JPA & Hibernate ORM
+*   **Database Instance**: Supabase Managed PostgreSQL
+*   **Cache Registry**: Redis Cache
+*   **Infrastructure**: Docker & AWS Elastic Beanstalk (CICD Deployment ready)
 
 ---
 
-## AI Tools & Collaboration
-- **AI Tool Used**: Gemini 3.5 (Flash/Medium)
-- **Purpose**: Primarily used as an assistant for planning, brainstorming edge cases for calculations, identifying standard Spring patterns (such as `@TransactionalEventListener`), and generating initial draft classes. All code logic, transaction boundaries, and failover pathways were structured manually to ensure standard-issue, production-ready, readable Java code.
+## 📐 System Architecture
 
----
-
-## Design Decisions & Architecture
-
-### 1. Schema Trade-offs
-- **Lazy Loading**: All `@ManyToOne` and `@OneToOne` relationships on `AttendanceLog` and `OvertimeEntry` are explicitly marked `FetchType.LAZY`. This avoids automatic eager loads of `Worker` and `Site` tables, solving potential performance bottlenecks and memory overheads.
-- **Indexes**: Added database-level constraints and composite indexes in `@Table` (e.g. `(worker_id, clock_in)` and `(worker_id, settlement_status)`) to ensure rapid querying for historical reports and monthly calculations.
-- **Capped Overtime in Entry vs Log**: The `AttendanceLog` captures raw, actual overtime worked in a shift. The `OvertimeEntry` captures the capped overtime hours under the 60-hour monthly limit. This allows supervisors to audit actual work while ensuring payroll calculations adhere strictly to the budget cap.
-
-### 2. Caching Strategy (Redis & Failover)
-- **Active Workers Cache**: Clocked-in workers are stored as individual keys `active_worker:{workerId}` holding JSON data, with a TTL of 16 hours. When a key expires, the worker is automatically removed from the active cache.
-- **Graceful Fallback**: If Redis goes down, the system does not crash. A custom `CacheErrorHandler` intercepts cache failures and logs them. The `/api/attendance/active` endpoint catches Redis exceptions and query timeouts and seamlessly queries the database (`clockOut IS NULL`) to build the response.
-- **Cache Invalidation**: On a worker profile update, the system checks for and evicts the corresponding `active_worker:{workerId}` key from Redis, ensuring no stale worker details are returned in active queries.
-
-### 3. Future Improvements
-- **Outbox Pattern**: Instead of direct SMS dispatch in the transaction listener, we would implement a transactional outbox pattern to log SMS requests in the DB and dispatch them asynchronously via a worker process (ensuring 100% notification reliability even during SMS provider crashes).
-- **Batch Processing**: Settle endpoint currently iterates through pending entries. Under high-scale conditions, we would perform a bulk update statement in JPQL to settle records in a single database round-trip.
-
----
-
-## Production Tickets Resolved
-
-### TICKET LF-201: CORS Blocked
-- **Fix**: Created `CorsConfig.java` registering a servlet-level `CorsFilter` bean. This ensures CORS headers and preflight `OPTIONS` requests are handled and allowed before Spring Security or other filters evaluate the request. Allowed origins are dynamically configured using properties (`app.cors.allowed-origins`).
-
-### TICKET LF-202: Redis Startup Crash & Resilience
-- **Fix**: Configured explicit connection timeouts (`spring.redis.timeout=1000ms`) in properties. Created `RedisConfig` extending `CachingConfigurerSupport` and registered a `CacheErrorHandler` to intercept cache exceptions, ensuring the app degrades gracefully to database operations when Redis is offline. Manual Redis lookups inside `AttendanceService` are wrapped in try-catch fallbacks to query database active records.
-
-### TICKET LF-203: N+1 Query & Pagination in Logs
-- **Fix**: Reconfigured `AttendanceLog` relations to `FetchType.LAZY`. Modified `AttendanceRepository` to use `@EntityGraph(attributePaths = {"worker", "site"})` so that the worker and site data are loaded in a single join query. Handled `Pageable` parameters through the controller and service layer, returning a structured metadata wrapper (`PageResponse`).
-
-### TICKET LF-204: Transaction Rollback & Decoupled SMS
-- **Fix**: Wrapped the settlement logic in an atomic database transaction using `@Transactional(rollbackFor = Exception.class)`. To prevent premature SMS dispatch on transaction failure, we publish an `OvertimeSettledEvent`. An `OvertimeSettledEventListener` intercepts this event using `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`, guaranteeing the SMS is sent only after successful database commit.
-
-### TICKET LF-205: Database Connection Exhaustion on Staging
-- **Fix**: Decoupled the external API call from the database transaction boundary in `OvertimeService` by performing the REST call *before* checking out a DB transaction. Configured a `RestTemplate` with 3-second connection and read timeouts. Tuned HikariCP properties (`max-lifetime=240000ms`, `keepalive-time=30000ms`) in `application-staging.properties` to prevent Supabase from killing idle pool connections.
-
----
-
-## Setup & Running Instructions
-
-### 1. Prerequisites
-- **Java**: JDK 17+ installed.
-- **Maven**: Ensure maven is installed or use the provided `./mvnw` wrapper.
-- **Supabase**: A PostgreSQL instance (Free tier project from Supabase).
-- **Redis**: A local running Redis server or cloud Redis instance.
-
-### 2. Configuration (`application.properties`)
-Modify `src/main/resources/application.properties` (or set environment variables) to point to your Supabase and Redis instances:
-```properties
-# Supabase PostgreSQL Connection
-spring.datasource.url=jdbc:postgresql://<your-supabase-host>:5432/postgres
-spring.datasource.username=postgres
-spring.datasource.password=<your-supabase-password>
-
-# Redis Caching Connection
-spring.redis.host=localhost
-spring.redis.port=6379
-spring.redis.password=
+```mermaid
+graph TD
+    Client["React Frontend / HTTP Clients"] -->|REST API Requests| Controller["Spring Boot API Controllers"]
+    
+    subgraph Spring Boot Application
+        Controller -->|Service Calls| Service["Attendance & Overtime Services"]
+        Service -->|Cache Lookups| Cache["Redis Cache Layer"]
+        Service -->|Data Access| Repos["JPA Repository Layer"]
+        
+        Service -->|Publish Events| EventPublisher["Spring Application Event Publisher"]
+        EventPublisher -->|Async Listening| Listener["Transactional Event Listener (AFTER_COMMIT)"]
+    end
+    
+    Cache -->|Fallback Queries| DB[("PostgreSQL (Supabase)")]
+    Repos -->|Query/Persist| DB
+    Listener -->|Out-of-band Dispatch| NotificationService["SMS Notification Provider"]
 ```
 
-For staging environments, run with the staging profile active (uses PgBouncer connection pooler on port 6543):
-```properties
-spring.profiles.active=staging
-```
+---
 
-### 3. Build and Test
-Run the test suite to verify all business rules:
-```bash
-./mvnw clean test
-```
+## 🏆 Resolved Engineering Tickets
 
-### 4. Running the Application
-Start the Spring Boot server:
-```bash
-./mvnw spring-boot:run
-```
-The server will start on port `8080`.
+The development focuses on solving critical production system anomalies and optimizing database usage boundaries.
+
+### 🔴 Ticket LF-201: CORS Blocks on Local/Staging Client
+*   **Anomalies**: Frontend React client requests blocked by standard CORS policy.
+*   **Solution**: Registered a servlet-level `CorsFilter` bean (`CorsConfig.java`) with parameterized origin limits, permitting secure local and external request routes.
+
+### 🔴 Ticket LF-202: Redis Connection Outages & Database Graceful Fallback
+*   **Anomalies**: Offline Redis instances crashed the application startup or runtime queries.
+*   **Solution**: Implemented connection timeouts (`spring.redis.timeout=1000ms`) and a custom `CacheErrorHandler`. Handled cache lookups inside services using try-catch blocks to fallback automatically to database queries if Redis goes down.
+
+### 🔴 Ticket LF-203: JPA N+1 Query & Pagination in Shift Logs
+*   **Anomalies**: Fetching historical worker attendance list triggered multiple sub-queries, degrading API performance.
+*   **Solution**: Configured all relations to `FetchType.LAZY` and utilized `@EntityGraph` annotation inside repositories to fetch joined records in a single round-trip. Handled pagination queries cleanly using Spring Data `Pageable` parameters.
+
+### 🔴 Ticket LF-204: Decoupled SMS Notifications on Transaction Commit
+*   **Anomalies**: SMS API failures rolled back valid database settlements, or database crashes sent duplicate SMS logs to workers.
+*   **Solution**: Wrapped settlement business logic in atomic database transactions (`@Transactional`). Shifted SMS alerts to an event listener mapped to `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`, ensuring workers are only notified after the transaction commits successfully.
+
+### 🔴 Ticket LF-205: Supabase Connection Exhaustion Under High Load
+*   **Anomalies**: Idle database pool connections closed prematurely on staging, leading to pool connection acquisition timeouts.
+*   **Solution**: Separated high-latency REST calls from database transactions. Optimized HikariCP pooling limits (`max-lifetime=240000ms` and `keepalive-time=30000ms`) to match staging network constraints.
 
 ---
 
-## API Endpoints & Curl Examples
+## ⚡ API Endpoints & Usage Examples
 
 ### 1. Register a Worker
 ```bash
@@ -165,4 +133,35 @@ curl -X GET "http://localhost:8080/api/overtime/summary/1?month=2026-06"
 ### 8. Settle Monthly Overtime for Worker
 ```bash
 curl -X POST "http://localhost:8080/api/overtime/settle/1?month=2026-05"
+```
+
+---
+
+## ⚙️ Running the Project
+
+### 1. Requirements
+*   Java SDK 17+
+*   Maven 3.8+ (or Maven wrapper `./mvnw`)
+*   Redis server running locally or in the cloud
+*   Supabase or PostgreSQL instance
+
+### 2. Properties Configuration (`application.properties`)
+```properties
+# PostgreSQL Database URL
+spring.datasource.url=jdbc:postgresql://<host>:5432/postgres
+spring.datasource.username=postgres
+spring.datasource.password=<password>
+
+# Redis Cache Configurations
+spring.redis.host=localhost
+spring.redis.port=6379
+```
+
+### 3. Execution Commands
+```bash
+# Run tests
+./mvnw clean test
+
+# Run application
+./mvnw spring-boot:run
 ```
