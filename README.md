@@ -165,3 +165,8 @@ spring.redis.port=6379
 # Run application
 ./mvnw spring-boot:run
 ```
+
+---
+
+## 👤 Author
+*   **Shubham Bhati** (Java Backend Engineer) - [LinkedIn](https://www.linkedin.com/in/bhatishubham) | [Portfolio](https://shubhambhati.is-a.dev)
