@@ -24,7 +24,7 @@ services:
 
       - key: SMTP_EMAIL
         sync: false
-        placeholder: "Enter SMTP Gmail Sender Email (Default: shubhambhati226@gmail.com)"
+        placeholder: "Enter SMTP Gmail Sender Email"
       - key: SMTP_PASSWORD
         sync: false
         placeholder: "Enter SMTP Gmail App Password (to send real OTP emails)"

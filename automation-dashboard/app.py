@@ -73,9 +73,9 @@ def init_db():
     # Seed the admin user if not exists
     c.execute('SELECT id FROM users WHERE username = ?', ('shubham',))
     if not c.fetchone():
-        pw_hash, pw_salt = hash_password("6232133187")
+        pw_hash, pw_salt = hash_password("change-this-password")
         c.execute('INSERT INTO users (id, email, username, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                  (str(uuid.uuid4()), 'shubhambhati226@gmail.com', 'shubham', pw_hash, pw_salt, datetime.now().isoformat()))
+                  (str(uuid.uuid4()), 'admin@domain.local', 'shubham', pw_hash, pw_salt, datetime.now().isoformat()))
         conn.commit()
         logger.info("Admin user 'shubham' seeded successfully!")
         
@@ -88,7 +88,7 @@ def init_db():
 def send_otp_email(to_email: str, otp: str):
     smtp_server = "smtp.gmail.com"
     smtp_port = 587
-    sender_email = os.environ.get("SMTP_EMAIL", "shubhambhati226@gmail.com")
+    sender_email = os.environ.get("SMTP_EMAIL", "admin@domain.local")
     sender_password = os.environ.get("SMTP_PASSWORD")
     
     subject = f"Your TechBrand OTP Code: {otp}"
