@@ -71,3 +71,10 @@ build/
 
 
 
+
+# personal automation bots live in a private repo
+automation-dashboard/
+github-follow-bot-local/
+instagram-auto-commenter-local/
+linkedin-pipeline-local/
+run_dashboard.bat
